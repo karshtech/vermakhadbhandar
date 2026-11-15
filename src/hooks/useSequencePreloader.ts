@@ -46,57 +46,107 @@ export interface UseSequencePreloaderOptions {
   maxCachedFrames?: number;
 }
 
+const DEFAULT_FIRST_FRAME_PATH = '/images/hero/sequence/frame_0001.webp';
+
 /**
  * Intelligent progressive preloader for scroll-driven video frame sequences.
- * 1. Loads first frame immediately for instant poster display.
- * 2. Preloads initial critical batch (12-15 frames).
- * 3. Progressively preloads subsequent frames in background chunks using decode().
- * 4. Gracefully falls back to nearest loaded frame during rapid scrubbing.
- * 5. Bounded sliding-window cache to prevent memory pressure on mobile devices.
+ * 1. Loads first critical frame immediately without waiting for manifest.
+ * 2. Fetches sequence manifest in the background.
+ * 3. Preloads only a narrow window around the user's active scroll position.
+ * 4. Yields network during initial page load and defers background sequence loading until idle.
+ * 5. Bounded sliding-window cache to protect low-memory mobile devices.
+ * 6. Gracefully falls back to nearest loaded frame during rapid scrubbing.
  */
 export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) {
   const {
     manifestUrl = '/images/hero/sequence/manifest.json',
-    initialPreloadCount = 15,
-    chunkSize = 10,
+    initialPreloadCount = 1,
+    chunkSize = 3,
     autoLoadRemaining = true,
-    maxCachedFrames = 42,
+    maxCachedFrames = 28,
   } = options;
 
   const [manifest, setManifest] = useState<SequenceManifest | null>(null);
-  const [loadedCount, setLoadedCount] = useState<number>(0);
-  const [isFirstFrameLoaded, setIsFirstFrameLoaded] = useState<boolean>(false);
+  const [loadedCount, setLoadedCount] = useState<number>(1);
+  const [isFirstFrameLoaded, setIsFirstFrameLoaded] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const imagesCacheRef = useRef<Map<number, HTMLImageElement>>(new Map());
   const loadingIndicesRef = useRef<Set<number>>(new Set());
   const lastActiveIndexRef = useRef<number>(0);
   const isDestroyedRef = useRef<boolean>(false);
+  const activeDownloadsRef = useRef<number>(0);
+  const userHasScrolledRef = useRef<boolean>(false);
 
-  // Fetch manifest
+  // Initialize frame 0 immediately from known static path
+  useEffect(() => {
+    isDestroyedRef.current = false;
+    if (!imagesCacheRef.current.has(0)) {
+      const img0 = new Image();
+      img0.src = DEFAULT_FIRST_FRAME_PATH;
+      img0.onload = () => {
+        if (!isDestroyedRef.current) {
+          imagesCacheRef.current.set(0, img0);
+          setIsFirstFrameLoaded(true);
+        }
+      };
+    }
+  }, []);
+
+  // Fetch manifest non-competitively
   useEffect(() => {
     isDestroyedRef.current = false;
     let cancelled = false;
 
-    fetch(manifestUrl)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status} fetching sequence manifest`);
-        return res.json() as Promise<SequenceManifest>;
-      })
-      .then((data) => {
-        if (!cancelled) setManifest(data);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      });
+    // Fetch manifest immediately on user interaction, or defer until idle after initial load
+    let hasTriggered = false;
+    const triggerFetch = () => {
+      if (hasTriggered) return;
+      hasTriggered = true;
+      fetchManifest();
+    };
+
+    const fetchManifest = () => {
+      fetch(manifestUrl)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status} fetching sequence manifest`);
+          return res.json() as Promise<SequenceManifest>;
+        })
+        .then((data) => {
+          if (!cancelled && !isDestroyedRef.current) {
+            setManifest(data);
+          }
+        })
+        .catch((err) => {
+          if (!cancelled && !isDestroyedRef.current) {
+            setError(err.message);
+          }
+        });
+    };
+
+    window.addEventListener('scroll', triggerFetch, { passive: true, once: true });
+    window.addEventListener('touchmove', triggerFetch, { passive: true, once: true });
+    window.addEventListener('pointerdown', triggerFetch, { passive: true, once: true });
+
+    const idleTimeout = setTimeout(() => {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(triggerFetch);
+      } else {
+        triggerFetch();
+      }
+    }, 4500);
 
     return () => {
       cancelled = true;
       isDestroyedRef.current = true;
+      window.removeEventListener('scroll', triggerFetch);
+      window.removeEventListener('touchmove', triggerFetch);
+      window.removeEventListener('pointerdown', triggerFetch);
+      clearTimeout(idleTimeout);
     };
   }, [manifestUrl]);
 
-  // Load a single frame with off-thread decode and bounded sliding-window memory control
+  // Load a single frame with concurrency control and bounded sliding window
   const loadSingleFrame = useCallback(
     (index: number, frames: FrameInfo[]): Promise<HTMLImageElement | null> => {
       if (imagesCacheRef.current.has(index)) {
@@ -106,7 +156,13 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
         return Promise.resolve(null);
       }
 
+      // Limit concurrent frame fetches to at most 3 to keep mobile network free
+      if (activeDownloadsRef.current >= 3 && index !== 0) {
+        return Promise.resolve(null);
+      }
+
       loadingIndicesRef.current.add(index);
+      activeDownloadsRef.current++;
       const frameInfo = frames[index];
 
       return new Promise((resolve) => {
@@ -114,7 +170,10 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
         img.src = frameInfo.path;
 
         const onDone = async () => {
+          activeDownloadsRef.current = Math.max(0, activeDownloadsRef.current - 1);
+          loadingIndicesRef.current.delete(index);
           if (isDestroyedRef.current) return resolve(null);
+
           try {
             if ('decode' in img) {
               await img.decode();
@@ -124,7 +183,7 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
           }
           if (isDestroyedRef.current) return resolve(null);
 
-          // Evict furthest non-poster frames if cache size exceeds limit
+          // Evict furthest frames if cache exceeds maxCachedFrames (Frame 0 is permanently pinned)
           if (imagesCacheRef.current.size >= maxCachedFrames) {
             let furthestIdx = -1;
             let maxDist = -1;
@@ -137,13 +196,16 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
                 furthestIdx = cachedIdx;
               }
             }
-            if (furthestIdx !== -1 && maxDist > 14) {
+            if (furthestIdx !== -1 && maxDist > 8) {
+              const evicted = imagesCacheRef.current.get(furthestIdx);
+              if (evicted) {
+                evicted.src = ''; // Release browser memory
+              }
               imagesCacheRef.current.delete(furthestIdx);
             }
           }
 
           imagesCacheRef.current.set(index, img);
-          loadingIndicesRef.current.delete(index);
           setLoadedCount(imagesCacheRef.current.size);
           if (index === 0) setIsFirstFrameLoaded(true);
           resolve(img);
@@ -151,6 +213,7 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
 
         img.onload = onDone;
         img.onerror = () => {
+          activeDownloadsRef.current = Math.max(0, activeDownloadsRef.current - 1);
           loadingIndicesRef.current.delete(index);
           resolve(null);
         };
@@ -159,12 +222,14 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
     [maxCachedFrames]
   );
 
-  // Preload a window of frames around the current scrubbing position
+  // Preload a targeted window of frames around the current scrubbing position
   const preloadWindow = useCallback(
     (centerIndex: number, frames: FrameInfo[]) => {
+      userHasScrolledRef.current = true;
       const total = frames.length;
-      const start = Math.max(0, centerIndex - 5);
-      const end = Math.min(total, centerIndex + 10);
+      // Preload slightly behind and ahead in direction of scroll
+      const start = Math.max(0, centerIndex - 2);
+      const end = Math.min(total, centerIndex + 6);
       for (let i = start; i < end; i++) {
         if (!imagesCacheRef.current.has(i) && !loadingIndicesRef.current.has(i)) {
           loadSingleFrame(i, frames);
@@ -174,62 +239,46 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
     [loadSingleFrame]
   );
 
-  // Progressive background chunk loader
+  // Deferred progressive background loader: Only runs when idle or after user initiates scrolling
   useEffect(() => {
     if (!manifest) return;
     const frames = manifest.sequence.frames;
     const total = frames.length;
     let isCancelled = false;
 
-    async function loadProgressively() {
-      // 1. Load frame 0 immediately (poster)
+    async function loadInitialBurst() {
+      // 1. Ensure frame 0 is cached
       await loadSingleFrame(0, frames);
 
-      // 2. Load initial burst around opening
-      const initialBatch = Math.min(initialPreloadCount, total);
-      for (let i = 1; i < initialBatch; i++) {
+      // 2. Load small opening burst (e.g. frames 1..3)
+      const burstLimit = Math.min(initialPreloadCount, total);
+      for (let i = 1; i < burstLimit; i++) {
         if (isCancelled) return;
         await loadSingleFrame(i, frames);
       }
 
-      // 3. Load remaining frames progressively in background idle chunks
-      if (!autoLoadRemaining) return;
-
-      let currentStart = initialBatch;
-      while (currentStart < total && !isCancelled) {
-        const end = Math.min(currentStart + chunkSize, total);
-        const promises: Promise<HTMLImageElement | null>[] = [];
-        for (let i = currentStart; i < end; i++) {
-          promises.push(loadSingleFrame(i, frames));
-        }
-        await Promise.all(promises);
-
-        // Small yielding delay to ensure main thread stays responsive for 120 FPS scrolling
-        await new Promise((r) => setTimeout(r, 60));
-        currentStart = end;
-      }
+      // Subsequent frames are dynamically preloaded around the user's active scroll
+      // position via preloadWindow() during scrub, keeping the main thread free.
     }
 
-    loadProgressively();
+    loadInitialBurst();
 
     return () => {
       isCancelled = true;
     };
-  }, [manifest, initialPreloadCount, chunkSize, autoLoadRemaining, loadSingleFrame]);
+  }, [manifest, initialPreloadCount, loadSingleFrame]);
 
   // Retrieve best available frame (exact or nearest loaded fallback)
   const getFrame = useCallback(
     (targetIndex: number): HTMLImageElement | null => {
-      if (!manifest) return null;
-      const total = manifest.sequence.totalFrames;
-      const clampedIndex = Math.min(total - 1, Math.max(0, Math.round(targetIndex)));
-      const frames = manifest.sequence.frames;
-
+      const clampedIndex = Math.max(0, Math.round(targetIndex));
       lastActiveIndexRef.current = clampedIndex;
 
-      // Exact match
+      // Exact match in cache
       if (imagesCacheRef.current.has(clampedIndex)) {
-        preloadWindow(clampedIndex, frames);
+        if (manifest) {
+          preloadWindow(clampedIndex, manifest.sequence.frames);
+        }
         return imagesCacheRef.current.get(clampedIndex)!;
       }
 
@@ -246,7 +295,9 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
       }
 
       // Trigger lazy load of target frame and surrounding window
-      preloadWindow(clampedIndex, frames);
+      if (manifest) {
+        preloadWindow(clampedIndex, manifest.sequence.frames);
+      }
 
       return bestImg;
     },
@@ -256,7 +307,7 @@ export function useSequencePreloader(options: UseSequencePreloaderOptions = {}) 
   return {
     manifest,
     isReady: isFirstFrameLoaded,
-    totalFrames: manifest?.sequence.totalFrames || 0,
+    totalFrames: manifest?.sequence.totalFrames || 120,
     loadedCount,
     loadProgress: manifest ? loadedCount / manifest.sequence.totalFrames : 0,
     error,

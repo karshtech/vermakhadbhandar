@@ -307,9 +307,12 @@ PRERENDER_ROUTES.forEach((route) => {
   // 8. Generate Branded Prerendered Semantic Layout
   // Beautifully styled with the website's exact colors to eliminate visual flashes while providing search bots with full HTML.
   const isDark = route.theme === 'dark';
-  const bgStyle = isDark
-    ? 'background-color: #082B1C; color: #FFFFFF;'
-    : 'background-color: #F7F6EF; color: #14251A;';
+  const bgStyle =
+    route.path === '/'
+      ? 'background-color: transparent; color: #FFFFFF;'
+      : isDark
+      ? 'background-color: #082B1C; color: #FFFFFF;'
+      : 'background-color: #F7F6EF; color: #14251A;';
   const cardBgStyle = isDark
     ? 'background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(131, 184, 61, 0.25); color: #F7F6EF;'
     : 'background-color: #FFFFFF; border: 1px solid rgba(16, 61, 40, 0.12); color: #14251A;';
@@ -389,11 +392,16 @@ PRERENDER_ROUTES.forEach((route) => {
       </div>`;
   }
 
+  const headerStyle =
+    route.path === '/'
+      ? 'position: absolute; top: 0; left: 0; right: 0; z-index: 40; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); max-width: 1280px; margin: 0 auto; width: 100%;'
+      : 'padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid rgba(131, 184, 61, 0.2); max-width: 1280px; margin: 0 auto; width: 100%;';
+
   const brandedPrerender = `
     <div id="root">
       <div class="min-h-screen flex flex-col font-sans" style="${bgStyle}">
         <!-- Static Brand Header Bar with Crawlable Global Navigation -->
-        <header style="padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid rgba(131, 184, 61, 0.2); max-width: 1280px; margin: 0 auto; width: 100%;">
+        <header style="${headerStyle}">
           <a href="/" style="display: flex; align-items: center; gap: 0.75rem; color: inherit; text-decoration: none;" aria-label="Verma Khad Bhandar Home">
             <div>
               <span style="font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em;">VERMA <span style="color: #FDB813;">KHAD BHANDAR</span></span>
@@ -420,6 +428,87 @@ PRERENDER_ROUTES.forEach((route) => {
         </header>
 
         <!-- Main Prerendered Hero & Article Content -->
+        ${route.path === '/' ? `
+        <!-- Full-Viewport Cinematic Hero (Exact match to React HeroSection & HeroTypography for sub-500ms LCP & zero layout shift) -->
+        <section id="hero" style="position: relative; width: 100%; min-height: 100dvh; overflow: hidden; background-color: transparent; color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;">
+
+          <!-- Synchronized Hero Layout matching HeroTypography -->
+          <div style="position: relative; z-index: 10; width: 100%; max-width: 1024px; margin: 0 auto; padding: 3.5rem 1rem; display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-height: 88vh;">
+
+            <!-- TOP: Brand Emblem & Stage Indicator Pill Bar -->
+            <div style="display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 165px;">
+              <div style="margin-bottom: 0.75rem;">
+                <svg width="62" height="62" viewBox="0 0 62 62" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 0 auto;">
+                  <circle cx="31" cy="31" r="28" fill="#103D28" stroke="#83B83D" stroke-width="2.5"/>
+                  <path d="M31 16V46M20 28C20 34 25 39 31 40C37 39 42 34 42 28C42 22 31 16 31 16Z" fill="#B5D957"/>
+                  <circle cx="31" cy="31" r="5" fill="#E8B94F"/>
+                </svg>
+              </div>
+
+              <div style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0 1rem; height: 34px; border-radius: 9999px; background: rgba(16, 61, 40, 0.9); border: 1px solid rgba(131, 184, 61, 0.4); margin-bottom: 1rem;">
+                <span style="font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #B5D957;">
+                  वर्मा खाद भंडार • खेत की जुताई
+                </span>
+              </div>
+
+              <!-- 6-Stage Interactive Storyboard Indicator Bar -->
+              <div style="display: flex; justify-content: center; align-items: center; overflow-x: auto; max-width: 100%; height: 44px; padding-bottom: 0.25rem;">
+                <div style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.6rem; border-radius: 9999px; background: rgba(8, 43, 28, 0.85); border: 1px solid rgba(131, 184, 61, 0.3); font-size: 0.75rem; font-weight: 600;">
+                  <span style="padding: 0.25rem 0.65rem; border-radius: 9999px; background: linear-gradient(to right, #103D28, #1D603A); border: 1px solid #83B83D; color: #FFFFFF;">01 जुताई</span>
+                  <span style="padding: 0.25rem 0.5rem; color: rgba(255,255,255,0.5);">02 बुवाई</span>
+                  <span style="padding: 0.25rem 0.5rem; color: rgba(255,255,255,0.5);">03 सिंचाई</span>
+                  <span style="padding: 0.25rem 0.5rem; color: rgba(255,255,255,0.5);">04 अंकुरण</span>
+                  <span style="padding: 0.25rem 0.5rem; color: rgba(255,255,255,0.5);">05 पोषण</span>
+                  <span style="padding: 0.25rem 0.5rem; color: rgba(255,255,255,0.5);">06 कटाई</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- MIDDLE: Stage-Synchronized Headline with Anti-Clipping Headroom & Stable Bounding Box -->
+            <div style="width: 100%; flex: 1 1 0%; padding: 0.5rem 0; display: flex; flex-direction: column; align-items: center; min-height: 260px; justify-content: center;">
+              <span style="font-size: 0.8rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #E8B94F; margin-bottom: 0.75rem; height: 20px;">
+                चरण 01 • खेत की जुताई
+              </span>
+
+              <h1 style="font-size: clamp(1.85rem, 4.5vw, 3.5rem); font-weight: 800; line-height: 1.38; margin: 0 0 1rem; color: #FFFFFF; max-width: 896px; min-height: 96px; display: flex; flex-direction: column; justify-content: center;">
+                हर अच्छी फसल की शुरुआत,<br>
+                <span style="color: #B5D957;">अच्छी तैयारी से।</span>
+              </h1>
+
+              <p style="font-size: clamp(0.95rem, 2vw, 1.2rem); line-height: 1.6; margin: 0 auto; max-width: 672px; min-height: 48px; display: flex; align-items: center; justify-content: center; color: rgba(247, 246, 239, 0.9);">
+                मिट्टी को तैयार करने से लेकर बेहतर पैदावार तक, हर कदम पर सही पोषण और प्रामाणिक सलाह।
+              </p>
+            </div>
+
+            <!-- BOTTOM: Pillars & CTA Actions -->
+            <div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; min-height: 96px;">
+              <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 600;">
+                <span style="padding: 0.35rem 0.85rem; border-radius: 9999px; background: rgba(16, 61, 40, 0.6); border: 1px solid rgba(131, 184, 61, 0.3); color: #F7F6EF;">खाद एवं उर्वरक</span>
+                <span style="padding: 0.35rem 0.85rem; border-radius: 9999px; background: rgba(16, 61, 40, 0.6); border: 1px solid rgba(131, 184, 61, 0.3); color: #F7F6EF;">प्रमाणित बीज</span>
+                <span style="padding: 0.35rem 0.85rem; border-radius: 9999px; background: rgba(16, 61, 40, 0.6); border: 1px solid rgba(131, 184, 61, 0.3); color: #F7F6EF;">कीटनाशक व रक्षा</span>
+                <span style="padding: 0.35rem 0.85rem; border-radius: 9999px; background: rgba(16, 61, 40, 0.6); border: 1px solid rgba(131, 184, 61, 0.3); color: #F7F6EF;">पौध पोषक तत्व</span>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem;">
+                <a href="/products" style="padding: 0.7rem 1.4rem; border-radius: 0.75rem; background: linear-gradient(to right, #B5D957, #83B83D); color: #082B1C; font-weight: 800; font-size: 0.875rem; text-decoration: none;">
+                  उत्पाद कैटलॉग देखें →
+                </a>
+                <a href="/visit" style="padding: 0.7rem 1.4rem; border-radius: 0.75rem; background: rgba(8, 43, 28, 0.8); border: 1px solid rgba(131, 184, 61, 0.4); color: #FFFFFF; font-weight: 700; font-size: 0.875rem; text-decoration: none;">
+                  दुकान पर पधारें
+                </a>
+              </div>
+            </div>
+
+          </div>
+        </section>
+        <main style="max-width: 1280px; margin: 0 auto; width: 100%; padding: 2rem 1.5rem 4rem;">
+          <div style="max-width: 960px;">
+            <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.75rem; color: #83B83D;">${route.headingHi}</h2>
+            <h3 style="font-size: 1.15rem; font-weight: 600; opacity: 0.9; margin-bottom: 1rem; color: #E8B94F;">${route.headingEn}</h3>
+            <p style="font-size: 0.95rem; line-height: 1.65; opacity: 0.85; margin-bottom: 1.5rem;">${route.introHi}</p>
+            <p style="font-size: 0.95rem; line-height: 1.65; opacity: 0.85; max-width: 820px; margin-bottom: 2rem;">${route.introEn}</p>
+          </div>
+        ` : `
         <main style="max-width: 1280px; margin: 0 auto; width: 100%; padding: 3rem 1.5rem 4rem;">
           <div style="max-width: 960px;">
             <div style="display: inline-block; padding: 0.35rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 1.25rem; ${brandPillStyle}">
@@ -442,6 +531,7 @@ PRERENDER_ROUTES.forEach((route) => {
               ${route.introEn}
             </p>
           </div>
+        `}
 
           ${contextualLinksHtml}
 

@@ -1,37 +1,58 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, useScroll, AnimatePresence } from 'framer-motion';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Navbar } from './Navbar';
-import { Footer } from './Footer';
-import { FloatingActions } from '../common/FloatingActions';
-import { CustomCursor } from '../common/CustomCursor';
 import { useSmoothScroll, getLenis } from '../../hooks/useSmoothScroll';
+
+const Footer = lazy(() => import('./Footer').then((m) => ({ default: m.Footer })));
+const FloatingActions = lazy(() => import('../common/FloatingActions').then((m) => ({ default: m.FloatingActions })));
+const CustomCursor = lazy(() => import('../common/CustomCursor').then((m) => ({ default: m.CustomCursor })));
 
 export const PageLayout: React.FC = () => {
   useSmoothScroll();
   const location = useLocation();
   const { scrollYProgress } = useScroll();
+  const isFirstMountRef = React.useRef(true);
 
   // Scroll to top and refresh ScrollTrigger instances smoothly on route change
   useEffect(() => {
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
+    }
+
     const lenis = getLenis();
     if (lenis) {
       lenis.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo(0, 0);
     }
-    // Allow React DOM layout to settle before recalculating scroll trigger thresholds
-    const timer = setTimeout(() => {
+    // Toggle immediate LCP background on route changes
+    const lcpBg = document.getElementById('hero-lcp-container');
+    if (lcpBg) {
+      lcpBg.style.display = location.pathname === '/' ? 'block' : 'none';
+    }
+
+    // Allow React DOM layout to settle before recalculating scroll trigger thresholds on navigation
+    const timer = setTimeout(async () => {
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
       ScrollTrigger.refresh();
-    }, 100);
+    }, 150);
     return () => clearTimeout(timer);
   }, [location.pathname]);
 
+  const isHome = location.pathname === '/';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F6EF] text-[#14251A] selection:bg-[#83B83D] selection:text-white font-sans antialiased overflow-x-hidden">
-      {/* Precision spring custom cursor (desktop only, disabled for touch & reduced-motion) */}
-      <CustomCursor />
+    <div
+      className={`min-h-screen flex flex-col text-[#14251A] selection:bg-[#83B83D] selection:text-white font-sans antialiased overflow-x-hidden ${
+        isHome ? 'bg-transparent' : 'bg-[#F7F6EF]'
+      }`}
+    >
+      {/* Precision spring custom cursor (desktop only, bypassed on mobile touch) */}
+      <Suspense fallback={null}>
+        <CustomCursor />
+      </Suspense>
 
       {/* Global Scroll Progress Bar - Compositor-only scaleX transform with zero React re-renders */}
       <motion.div
@@ -50,10 +71,14 @@ export const PageLayout: React.FC = () => {
       </main>
 
       {/* Shared Footer */}
-      <Footer />
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
 
       {/* Quick Action Floating Controls */}
-      <FloatingActions />
+      <Suspense fallback={null}>
+        <FloatingActions />
+      </Suspense>
     </div>
   );
 };

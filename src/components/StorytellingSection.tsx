@@ -175,83 +175,53 @@ export const StorytellingSection: React.FC = () => {
 
     if (!section || !pinContainer || !card1 || !card2 || !card3) return;
 
-    const ctx = gsap.context(() => {
-      gsap.set([card1, card2, card3], {
-        force3D: true,
-        backfaceVisibility: 'hidden',
-        transformPerspective: 1200,
-        willChange: 'transform, opacity, filter',
-      });
+    let ctx: gsap.Context | null = null;
+    let initialized = false;
 
-      // Initial card placements:
-      gsap.set(card1, { yPercent: 0, opacity: 1, scale: 1, filter: 'brightness(1)' });
-      gsap.set(card2, { yPercent: 110, opacity: 1, scale: 1, filter: 'brightness(1)' });
-      gsap.set(card3, { yPercent: 110, opacity: 1, scale: 1, filter: 'brightness(1)' });
+    const initTimeline = () => {
+      if (initialized) return;
+      initialized = true;
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: '+=2800',
-          pin: pinContainer,
-          pinSpacing: true,
-          scrub: 1.0,
-          anticipatePin: 1,
-          fastScrollEnd: true,
-          preventOverlaps: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            const newStep = p < 0.35 ? 0 : p < 0.7 ? 1 : 2;
-            setActiveStep((prev) => (prev !== newStep ? newStep : prev));
+      ctx = gsap.context(() => {
+        gsap.set([card1, card2, card3], {
+          force3D: true,
+          backfaceVisibility: 'hidden',
+          transformPerspective: 1200,
+          willChange: 'transform, opacity, filter',
+        });
+
+        // Initial card placements:
+        gsap.set(card1, { yPercent: 0, opacity: 1, scale: 1, filter: 'brightness(1)' });
+        gsap.set(card2, { yPercent: 110, opacity: 1, scale: 1, filter: 'brightness(1)' });
+        gsap.set(card3, { yPercent: 110, opacity: 1, scale: 1, filter: 'brightness(1)' });
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: '+=2800',
+            pin: pinContainer,
+            pinSpacing: true,
+            scrub: 1.0,
+            anticipatePin: 1,
+            fastScrollEnd: true,
+            preventOverlaps: true,
+            onUpdate: (self) => {
+              const p = self.progress;
+              const newStep = p < 0.35 ? 0 : p < 0.7 ? 1 : 2;
+              setActiveStep((prev) => (prev !== newStep ? newStep : prev));
+            },
           },
-        },
-      });
+        });
 
-      scrollTriggerRef.current = tl.scrollTrigger || null;
+        scrollTriggerRef.current = tl.scrollTrigger || null;
 
-      // Phase 1: Card 1 Reading Plateau
-      tl.to({}, { duration: 0.8 });
+        // Phase 1: Card 1 Reading Plateau
+        tl.to({}, { duration: 0.8 });
 
-      // Phase 2: Card 2 covers Card 1
-      tl.to(
-        card1,
-        {
-          scale: 0.94,
-          opacity: 0.35,
-          y: -18,
-          filter: 'brightness(0.7)',
-          ease: 'power1.inOut',
-          duration: 1.4,
-        },
-        'card2Cover'
-      ).to(
-        card2,
-        {
-          yPercent: 0,
-          ease: 'power1.inOut',
-          duration: 1.4,
-        },
-        'card2Cover'
-      );
-
-      // Phase 3: Card 2 Reading Plateau
-      tl.to({}, { duration: 0.9 });
-
-      // Phase 4: Card 3 covers Card 2
-      tl.to(
-        card1,
-        {
-          scale: 0.88,
-          opacity: 0.15,
-          y: -32,
-          filter: 'brightness(0.5)',
-          ease: 'power1.inOut',
-          duration: 1.4,
-        },
-        'card3Cover'
-      )
-        .to(
-          card2,
+        // Phase 2: Card 2 covers Card 1
+        tl.to(
+          card1,
           {
             scale: 0.94,
             opacity: 0.35,
@@ -260,27 +230,84 @@ export const StorytellingSection: React.FC = () => {
             ease: 'power1.inOut',
             duration: 1.4,
           },
-          'card3Cover'
-        )
-        .to(
-          card3,
+          'card2Cover'
+        ).to(
+          card2,
           {
             yPercent: 0,
             ease: 'power1.inOut',
             duration: 1.4,
           },
-          'card3Cover'
+          'card2Cover'
         );
 
-      // Phase 5: Card 3 Reading Plateau
-      tl.to({}, { duration: 0.9 });
+        // Phase 3: Card 2 Reading Plateau
+        tl.to({}, { duration: 0.9 });
 
-      // Phase 6: Exit buffer
-      tl.to({}, { duration: 0.6 });
-    }, section);
+        // Phase 4: Card 3 covers Card 2
+        tl.to(
+          card1,
+          {
+            scale: 0.88,
+            opacity: 0.15,
+            y: -32,
+            filter: 'brightness(0.5)',
+            ease: 'power1.inOut',
+            duration: 1.4,
+          },
+          'card3Cover'
+        )
+          .to(
+            card2,
+            {
+              scale: 0.94,
+              opacity: 0.35,
+              y: -18,
+              filter: 'brightness(0.7)',
+              ease: 'power1.inOut',
+              duration: 1.4,
+            },
+            'card3Cover'
+          )
+          .to(
+            card3,
+            {
+              yPercent: 0,
+              ease: 'power1.inOut',
+              duration: 1.4,
+            },
+            'card3Cover'
+          );
+
+        // Phase 5: Card 3 Reading Plateau
+        tl.to({}, { duration: 0.9 });
+
+        // Phase 6: Exit buffer
+        tl.to({}, { duration: 0.6 });
+      }, section);
+    };
+
+    // Initialize timeline when section approaches the viewport
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            initTimeline();
+            observer?.disconnect();
+          }
+        },
+        { rootMargin: '600px 0px' }
+      );
+      observer.observe(section);
+    } else {
+      initTimeline();
+    }
 
     return () => {
-      ctx.revert();
+      observer?.disconnect();
+      ctx?.revert();
+      scrollTriggerRef.current = null;
     };
   }, [reduced]);
 
@@ -352,7 +379,7 @@ export const StorytellingSection: React.FC = () => {
                       ? 'bg-[#103D28] text-white border border-[#83B83D]/60 shadow-md scale-102'
                       : 'text-white/60 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
-                  aria-label={`Jump to ${isHindi ? stg.stageNameHi : stg.stageNameEn}`}
+                  aria-label={`0${idx + 1} ${isHindi ? stg.stageNameHi : stg.stageNameEn}`}
                 >
                   <span className="font-mono text-[10px] text-[#E8B94F] font-bold">
                     0{idx + 1}
@@ -399,6 +426,10 @@ export const StorytellingSection: React.FC = () => {
                     <img
                       src={stage.image}
                       alt={stage.imageAlt}
+                      loading="lazy"
+                      decoding="async"
+                      width={1200}
+                      height={800}
                       className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-1000"
                     />
 

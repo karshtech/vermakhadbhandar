@@ -29,7 +29,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-white/10">
           {/* Zone A: Brand Identity (Desktop: lg:col-span-4 | Mobile: order-1) */}
           <div className="order-1 lg:order-1 lg:col-span-4 flex flex-col items-start">
-            <Link to="/" className="flex items-center space-x-3 mb-5 group" aria-label="Verma Khad Bhandar Home">
+            <Link to="/" className="flex items-center space-x-3 mb-5 group">
               <div className="transform group-hover:scale-105 transition-transform duration-300">
                 <VermaKhadLogo size={44} variant="emblem" />
               </div>
@@ -213,7 +213,7 @@ export const Footer: React.FC = () => {
           <button
             onClick={scrollToTop}
             className="group flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white transition-all cursor-pointer shadow-sm hover:border-[#83B83D]/40"
-            aria-label={isHindi ? 'शीर्ष पर जाएँ' : 'Back to top'}
+            aria-label={isHindi ? 'ऊपर जाएँ' : 'Back to Top'}
           >
             <span className="text-[11px] uppercase tracking-wider font-semibold">
               {isHindi ? 'ऊपर जाएँ' : 'Back to Top'}

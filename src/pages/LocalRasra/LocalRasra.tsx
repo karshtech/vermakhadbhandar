@@ -159,7 +159,7 @@ export const LocalRasra: React.FC = () => {
                     <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#103D28]/10 text-[#103D28]">
                       {loc.distanceKm}
                     </span>
-                    <span className="text-xs text-[#14251A]/60 flex items-center gap-1 font-medium">
+                    <span className="text-xs text-[#103D28] flex items-center gap-1 font-bold">
                       <Clock className="w-3.5 h-3.5 text-[#83B83D]" />
                       {loc.travelTime}
                     </span>

@@ -60,11 +60,12 @@ export const TypingText: React.FC<TypingTextProps> = ({
   const reducedMotion = useReducedMotionPref();
 
   const [phraseIndex, setPhraseIndex] = useState(0);
-  const [displayedGraphemeCount, setDisplayedGraphemeCount] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
   const currentPhrase = phraseList[phraseIndex] || '';
   const graphemes = useMemo(() => getGraphemes(currentPhrase, lang), [currentPhrase, lang]);
+
+  // Start with full phrase visible to eliminate 30+ layout updates during initial paint
+  const [displayedGraphemeCount, setDisplayedGraphemeCount] = useState(() => graphemes.length);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Keep ref to avoid stale timer closures
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -124,7 +125,8 @@ export const TypingText: React.FC<TypingTextProps> = ({
     : graphemes.slice(0, displayedGraphemeCount).join('');
 
   return (
-    <span className={`inline-flex items-center ${className}`} aria-label={currentPhrase}>
+    <span className={`inline-flex items-center ${className}`}>
+      <span className="sr-only">{currentPhrase}</span>
       <span aria-hidden="true">{displayedText}</span>
       <span
         aria-hidden="true"

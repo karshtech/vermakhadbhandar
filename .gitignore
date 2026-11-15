@@ -25,6 +25,7 @@ pnpm-debug.log*
 # Testing and coverage
 coverage/
 .nyc_output/
+lighthouse-report.json
 
 # TypeScript
 *.tsbuildinfo

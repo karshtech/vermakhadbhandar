@@ -50,7 +50,6 @@ export const Navbar: React.FC = () => {
           <NavLink
             to="/"
             className="group flex items-center space-x-3 text-white transition-transform duration-300 hover:scale-[1.02]"
-            aria-label="Verma Khad Bhandar Home"
           >
             <div className="relative transform group-hover:rotate-6 transition-transform duration-300">
               <VermaKhadLogo size={42} variant="emblem" />
@@ -125,7 +124,7 @@ export const Navbar: React.FC = () => {
             {/* Language Switcher: Active language on left, Alternate language on right */}
             <button
               onClick={toggleLanguage}
-              aria-label={language === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'}
+              aria-label={language === 'hi' ? 'हिंदी | EN - भाषा बदलें' : 'EN | हिंदी - Switch language'}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-[#83B83D]/40 bg-[#103D28]/80 text-[#F7F6EF] hover:border-[#83B83D] hover:bg-[#1D603A] transition-all cursor-pointer shadow-sm"
             >
               <Globe className="w-3.5 h-3.5 text-[#E8B94F]" />
@@ -161,7 +160,7 @@ export const Navbar: React.FC = () => {
           <div className="flex xl:hidden items-center space-x-2">
             <button
               onClick={toggleLanguage}
-              aria-label="Toggle language"
+              aria-label={language === 'hi' ? 'हिंदी | EN - भाषा बदलें' : 'EN | हिंदी - Switch language'}
               className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border border-[#83B83D]/40 bg-[#103D28] text-white cursor-pointer"
             >
               {language === 'hi' ? (

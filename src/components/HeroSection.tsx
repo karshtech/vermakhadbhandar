@@ -1,15 +1,14 @@
-import React, { useRef, useState, useEffect, Suspense } from 'react';
+import React, { useRef, useState, useEffect, Suspense, lazy } from 'react';
 import { motion } from 'framer-motion';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { HeroScene } from './HeroScene';
+import type { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { HeroSequenceCanvas } from './common/HeroSequenceCanvas';
 import { HeroTypography } from './HeroTypography';
 import { FARMING_STAGES, getStageIndexForProgress } from '../config/farmingJourney';
 import { getLenis } from '../hooks/useSmoothScroll';
 import { useReducedMotionPref } from '../hooks/useMedia';
 
-gsap.registerPlugin(ScrollTrigger);
+// Lazy-load WebGL atmospheric layer to eliminate 800+ KB Three.js from initial critical path
+const HeroScene = lazy(() => import('./HeroScene').then((m) => ({ default: m.HeroScene })));
 
 export const HeroSection: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -17,9 +16,29 @@ export const HeroSection: React.FC = () => {
   const progressRef = useRef<number>(0);
   const currentStageIndexRef = useRef<number>(0);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+  const initScrollTriggerRef = useRef<(() => void) | null>(null);
 
   const [activeStageIndex, setActiveStageIndex] = useState<number>(0);
+  const [showScene, setShowScene] = useState<boolean>(false);
   const reducedMotion = useReducedMotionPref();
+
+  // Load 3D WebGL atmospheric particle layer on user interaction or after full page settlement
+  useEffect(() => {
+    if (reducedMotion) return;
+    const enableScene = () => setShowScene(true);
+    window.addEventListener('scroll', enableScene, { passive: true, once: true });
+    window.addEventListener('touchmove', enableScene, { passive: true, once: true });
+    window.addEventListener('pointerdown', enableScene, { passive: true, once: true });
+
+    const timerId = setTimeout(enableScene, 12000);
+
+    return () => {
+      window.removeEventListener('scroll', enableScene);
+      window.removeEventListener('touchmove', enableScene);
+      window.removeEventListener('pointerdown', enableScene);
+      clearTimeout(timerId);
+    };
+  }, [reducedMotion]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -32,33 +51,58 @@ export const HeroSection: React.FC = () => {
       return;
     }
 
-    const st = ScrollTrigger.create({
-      trigger: container,
-      start: 'top top',
-      end: '+=450%', // Comfortable reading and visual plateau across all 6 stages
-      pin: pinViewport,
-      scrub: 0.6,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        // Continuous progress for Canvas sequence & Three.js camera (Zero React re-render)
-        progressRef.current = self.progress;
+    let st: ScrollTrigger | null = null;
 
-        // Discrete stage index update for typography transitions aligned with exact frame ranges
-        const stageIdx = getStageIndexForProgress(self.progress);
+    const initScrollTrigger = async () => {
+      if (st || !containerRef.current || !pinViewportRef.current) return;
+      const { gsap } = await import('gsap');
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
 
-        if (stageIdx !== currentStageIndexRef.current) {
-          currentStageIndexRef.current = stageIdx;
-          setActiveStageIndex(stageIdx);
-        }
-      },
-    });
+      if (!containerRef.current || !pinViewportRef.current) return;
 
-    scrollTriggerRef.current = st;
+      st = ScrollTrigger.create({
+        trigger: containerRef.current,
+        start: 'top top',
+        end: '+=450%', // Comfortable reading and visual plateau across all 6 stages
+        pin: pinViewportRef.current,
+        scrub: 0.6,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          // Continuous progress for Canvas sequence & Three.js camera (Zero React re-render)
+          progressRef.current = self.progress;
+
+          // Discrete stage index update for typography transitions aligned with exact frame ranges
+          const stageIdx = getStageIndexForProgress(self.progress);
+
+          if (stageIdx !== currentStageIndexRef.current) {
+            currentStageIndexRef.current = stageIdx;
+            setActiveStageIndex(stageIdx);
+          }
+        },
+      });
+      scrollTriggerRef.current = st;
+    };
+
+    initScrollTriggerRef.current = initScrollTrigger;
+
+    // Defer ScrollTrigger layout calculations strictly to user scroll/touch to eliminate initial bundle & reflow
+    window.addEventListener('scroll', initScrollTrigger, { passive: true, once: true });
+    window.addEventListener('touchmove', initScrollTrigger, { passive: true, once: true });
+    window.addEventListener('wheel', initScrollTrigger, { passive: true, once: true });
+    window.addEventListener('pointerdown', initScrollTrigger, { passive: true, once: true });
 
     return () => {
-      st.kill();
-      scrollTriggerRef.current = null;
+      window.removeEventListener('scroll', initScrollTrigger);
+      window.removeEventListener('touchmove', initScrollTrigger);
+      window.removeEventListener('wheel', initScrollTrigger);
+      window.removeEventListener('pointerdown', initScrollTrigger);
+      initScrollTriggerRef.current = null;
+      if (st) {
+        st.kill();
+        scrollTriggerRef.current = null;
+      }
     };
   }, [reducedMotion]);
 
@@ -74,6 +118,9 @@ export const HeroSection: React.FC = () => {
       return;
     }
 
+    if (!scrollTriggerRef.current) {
+      initScrollTriggerRef.current?.();
+    }
     const st = scrollTriggerRef.current;
     if (!st) return;
 
@@ -111,7 +158,8 @@ export const HeroSection: React.FC = () => {
     <section
       id="hero"
       ref={containerRef}
-      className={`relative bg-[#082B1C] text-white ${
+      style={{ minHeight: reducedMotion ? '100vh' : '550vh' }}
+      className={`relative bg-transparent text-white ${
         reducedMotion ? 'min-h-screen' : ''
       }`}
     >
@@ -127,9 +175,11 @@ export const HeroSection: React.FC = () => {
 
         {/* Layer 2: 3D WebGL Atmospheric Enhancement Layer (Pollen Spores, Golden Sun Halo) */}
         <div className="absolute inset-0 w-full h-full z-[1] pointer-events-none overflow-hidden">
-          <Suspense fallback={null}>
-            <HeroScene progressRef={progressRef} />
-          </Suspense>
+          {showScene && (
+            <Suspense fallback={null}>
+              <HeroScene progressRef={progressRef} />
+            </Suspense>
+          )}
         </div>
 
         {/* Layer 3: Subtle Brand Overlays for Text Legibility (Keeps footage clear and vibrant) */}

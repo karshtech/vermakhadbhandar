@@ -58,18 +58,18 @@ export const HeroTypography: React.FC<HeroTypographyProps> = ({
   return (
     <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 text-center flex flex-col items-center justify-between min-h-[92vh] sm:min-h-[88vh] pointer-events-auto">
       {/* TOP: Brand Emblem & Stage Indicator Pill Bar */}
-      <div className="flex flex-col items-center w-full">
+      <div className="flex flex-col items-center w-full min-h-[165px] sm:min-h-[175px]">
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
+          transition={{ duration: 0.6, ease: EASE }}
           className="flex flex-col items-center mb-4 sm:mb-5"
         >
           <div className="mb-3 transform hover:scale-105 transition-transform duration-300 drop-shadow-xl">
             <VermaKhadLogo size={62} variant="emblem" />
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#103D28]/90 border border-[#83B83D]/40 backdrop-blur-md shadow-lg shadow-black/30">
+          <div className="inline-flex items-center justify-center gap-2 px-4 h-[34px] w-[290px] sm:w-[320px] max-w-[90vw] rounded-full bg-[#103D28]/90 border border-[#83B83D]/40 backdrop-blur-md shadow-lg shadow-black/30 overflow-hidden">
             <Sparkles className="w-3.5 h-3.5 text-[#E8B94F] flex-shrink-0" />
             <TypingText
               key={`${currentStage.id}-${language}`}
@@ -84,7 +84,7 @@ export const HeroTypography: React.FC<HeroTypographyProps> = ({
         </motion.div>
 
         {/* 6-Stage Interactive Storyboard Indicator Bar */}
-        <div className="w-full overflow-x-auto pb-2 scrollbar-none flex justify-center">
+        <div className="w-full overflow-x-auto h-[44px] pb-1 scrollbar-none flex justify-center items-center">
           <nav
             aria-label="Farming Journey Stages"
             className="inline-flex items-center gap-1 sm:gap-2 p-1 sm:p-1.5 rounded-full bg-[#082B1C]/85 border border-[#83B83D]/30 backdrop-blur-md shadow-xl"
@@ -105,7 +105,7 @@ export const HeroTypography: React.FC<HeroTypographyProps> = ({
                       ? 'text-[#B5D957]/80 hover:text-white'
                       : 'text-white/45 hover:text-white/80'
                   }`}
-                  aria-label={`Jump to stage: ${isHindi ? stg.nameHi : stg.nameEn}`}
+                  aria-label={`0${idx + 1} ${label} - ${isHindi ? stg.nameHi : stg.nameEn}`}
                   aria-current={isActive ? 'step' : undefined}
                 >
                   {isActive && (
@@ -139,95 +139,56 @@ export const HeroTypography: React.FC<HeroTypographyProps> = ({
         </div>
       </div>
 
-      {/* MIDDLE: Stage-Synchronized Headline with Anti-Clipping Headroom */}
-      <div className="w-full my-auto py-6 sm:py-8 flex flex-col items-center">
-        <AnimatePresence mode="wait">
+      {/* MIDDLE: Stage-Synchronized Headline with Anti-Clipping Headroom & Stable Bounding Box */}
+      <div className="w-full flex-1 py-4 sm:py-6 flex flex-col items-center justify-center min-h-[260px] sm:min-h-[290px]">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${currentStage.id}-${language}`}
-            initial={{ opacity: 0, y: 16 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.45, ease: EASE }}
-            className="flex flex-col items-center max-w-4xl"
+            transition={{ duration: 0.35, ease: EASE }}
+            className="flex flex-col items-center justify-center w-full max-w-4xl min-h-[220px] sm:min-h-[250px]"
           >
             {/* Stage Identification Tag */}
             <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#E8B94F] mb-3 font-sans">
               <span>{stageBadge}</span>
             </span>
 
-            {/* Main Stage Headline with Devanagari Anti-Clipping Padding */}
+            {/* Main Stage Headline with Devanagari Anti-Clipping Padding & Reserved Bounding Box */}
             <h1
               className={`${
                 isHindi
                   ? 'font-hindi leading-[1.38] sm:leading-[1.42]'
                   : 'font-sans leading-[1.2] sm:leading-[1.25]'
-              } text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-normal text-white drop-shadow-xl`}
+              } text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-normal text-white drop-shadow-xl min-h-[96px] sm:min-h-[130px] flex flex-col justify-center`}
               aria-label={isHindi ? currentStage.headlineHi : currentStage.headlineEn}
             >
               {/* Line 1 */}
               <span className="block mb-1 sm:mb-2 overflow-visible">
-                {headlineLine1.map((word, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-block overflow-hidden pt-[0.28em] pb-[0.16em] -mt-[0.28em] align-bottom mr-[0.22em]"
-                  >
-                    <motion.span
-                      className="inline-block pt-[0.05em]"
-                      initial={{ y: '105%', opacity: 0, filter: 'blur(8px)' }}
-                      animate={{ y: '0%', opacity: 1, filter: 'blur(0px)' }}
-                      transition={{
-                        duration: 0.75,
-                        delay: 0.1 + idx * 0.06,
-                        ease: EASE,
-                      }}
-                    >
-                      {word}
-                    </motion.span>
-                  </span>
-                ))}
+                {headlineLine1.join(' ')}
               </span>
 
               {/* Line 2 with Radiant Golden-Lime Accent */}
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-[#B5D957] via-[#83B83D] to-[#E8B94F] py-[0.18em] -my-[0.18em] overflow-visible">
-                {headlineLine2.map((word, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-block overflow-hidden pt-[0.28em] pb-[0.16em] -mt-[0.28em] align-bottom mr-[0.22em]"
-                  >
-                    <motion.span
-                      className="inline-block pt-[0.05em]"
-                      initial={{ y: '105%', opacity: 0, filter: 'blur(8px)' }}
-                      animate={{ y: '0%', opacity: 1, filter: 'blur(0px)' }}
-                      transition={{
-                        duration: 0.75,
-                        delay: 0.35 + idx * 0.06,
-                        ease: EASE,
-                      }}
-                    >
-                      {word}
-                    </motion.span>
-                  </span>
-                ))}
+                {headlineLine2.join(' ')}
               </span>
             </h1>
 
-            {/* Stage Supporting Text */}
-            <motion.p
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.55, ease: EASE }}
+            {/* Stage Supporting Text with Reserved Vertical Headroom */}
+            <p
               className={`mt-4 sm:mt-6 max-w-2xl text-base sm:text-xl text-[#F7F6EF]/90 ${
                 isHindi ? 'font-hindi leading-relaxed' : 'font-sans leading-normal'
-              } font-normal drop-shadow-md`}
+              } font-normal drop-shadow-md min-h-[48px] sm:min-h-[56px] flex items-center justify-center`}
             >
               {supportingText}
-            </motion.p>
+            </p>
           </motion.div>
         </AnimatePresence>
       </div>
 
       {/* BOTTOM: Final Stage Action CTAs & Storefront Pillars */}
-      <div className="w-full flex flex-col items-center">
+      <div className="w-full flex flex-col items-center min-h-[96px] sm:min-h-[110px]">
         {isFinalStage ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}

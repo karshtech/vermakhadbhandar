@@ -10,9 +10,23 @@ export const FloatingActions: React.FC = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   React.useEffect(() => {
+    let ticking = false;
+    let lastState = false;
+
     const checkScroll = () => {
-      setShowScrollTop(window.scrollY > 400);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const shouldShow = window.scrollY > 400;
+          if (shouldShow !== lastState) {
+            lastState = shouldShow;
+            setShowScrollTop(shouldShow);
+          }
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
+
     window.addEventListener('scroll', checkScroll, { passive: true });
     return () => window.removeEventListener('scroll', checkScroll);
   }, []);
@@ -66,7 +80,7 @@ export const FloatingActions: React.FC = () => {
           target="_blank"
           rel="noopener noreferrer"
           data-cursor="call"
-          aria-label={isHindi ? 'व्हाट्सएप पर संपर्क करें' : 'Chat on WhatsApp with Verma Khad Bhandar'}
+          aria-label={isHindi ? 'व्हाट्सएप सहायता - संदेश भेजें' : 'WhatsApp Inquiry - Chat with us'}
           className="group relative flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-[#25D366] to-[#128C7E] text-white shadow-2xl hover:shadow-[#25D366]/40 transition-all hover:scale-105"
         >
           <span className="absolute -inset-1 rounded-full bg-[#25D366] opacity-30 group-hover:opacity-60 blur-sm animate-pulse -z-10" />

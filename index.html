@@ -42,10 +42,35 @@
     <meta name="twitter:image" content="https://vermakhadbhandar.onrender.com/images/social/og-home.jpg" />
     <meta name="twitter:image:alt" content="Verma Khad Bhandar - Fertilizer, Seeds and Agricultural Shop in Rasra" />
 
-    <!-- Google Fonts -->
+    <!-- Preload Critical Above-the-Fold Hero Frame (LCP Asset) -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/images/hero/sequence/frame_0001.webp"
+      fetchpriority="high"
+    />
+
+    <!-- Google Fonts Non-blocking with font-display: swap -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap"
+      />
+    </noscript>
 
     <!-- Schema.org Structured Data: Graph (Store, WebSite, FAQPage) -->
     <script type="application/ld+json">
@@ -185,6 +210,23 @@
     </script>
   </head>
   <body class="bg-[#F7F6EF] text-[#14251A] selection:bg-[#83B83D] selection:text-white antialiased overflow-x-hidden font-sans">
+    <!-- Immediate Zero-JS First Paint LCP Background Frame -->
+    <div
+      id="hero-lcp-container"
+      style="position: absolute; top: 0; left: 0; right: 0; height: 100vh; overflow: hidden; pointer-events: none; z-index: 0;"
+    >
+      <img
+        id="hero-lcp-image"
+        src="/images/hero/sequence/frame_0001.webp"
+        alt="Verma Khad Bhandar agricultural farm journey landscape"
+        width="1920"
+        height="1080"
+        fetchpriority="high"
+        decoding="sync"
+        style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
+      />
+      <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8, 43, 28, 0.65), rgba(8, 43, 28, 0.25), rgba(8, 43, 28, 0.75));"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

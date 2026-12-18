@@ -18,7 +18,7 @@ A cinematic, bilingual (हिन्दी / English) web experience built for *
     <img src="https://img.shields.io/badge/📍_Storefront-Rasra,_Uttar_Pradesh-83B83D?style=for-the-badge&labelColor=082B1C" alt="Storefront Location" />
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-E8B94F?style=for-the-badge&labelColor=082B1C" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-All_Rights_Reserved-E8B94F?style=for-the-badge&labelColor=082B1C" alt="All Rights Reserved License" />
   </a>
 </p>
 
@@ -297,6 +297,6 @@ verma-khad-bhandar/
 
 <br />
 
-Designed &amp; developed by **Karsh Tech** · Licensed under the [MIT License](LICENSE).
+Designed &amp; developed by **Karsh Tech** · **All Rights Reserved** — external use or copying prohibited ([License](LICENSE)).
 
 </div>
